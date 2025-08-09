@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>College Student Management</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(to right, #e0f7fa, #e1bee7);
+      margin: 0;
+      padding: 20px;
+    }
+    h2 {
+      text-align: center;
+      color: #4a148c;
+    }
+    form {
+      background-color: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+      max-width: 800px;
+      margin: 0 auto 30px;
+    }
+    input, select, button {
+      display: block;
+      width: 100%;
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+    }
+    .button-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    button {
+      flex: 1;
+      background-color: #6a1b9a;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background 0.3s;
+    }
+    button:hover {
+      background-color: #4a148c;
+    }
+    .photo-preview {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      object-fit: cover;
+      margin: 10px auto;
+      display: block;
+      border: 2px solid #6a1b9a;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: white;
+      margin: 0 auto;
+      max-width: 1000px;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 10px;
+      text-align: center;
+    }
+    th {
+      background-color: #ce93d8;
+    }
+
+    #login-section {
+      background: #fff;
+      max-width: 400px;
+      margin: 100px auto;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+
+    #logoutBtn {
+      float: right;
+      background-color: red;
+      width: auto;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ✅ LOGIN FORM -->
+<div id="login-section">
+  <h2>Login</h2>
+  <input type="text" id="username" placeholder="Username" />
+  <input type="password" id="password" placeholder="Password" />
+  <button onclick="checkLogin()">Login</button>
+  <p id="login-error" style="color:red;"></p>
+</div>
+
+<!-- ✅ MAIN SYSTEM -->
+<div id="main-content" style="display:none;">
+  <button id="logoutBtn" onclick="logout()">Logout</button>
+  <h2>College Student Management</h2>
+
+  <form id="studentForm">
+    <input type="text" id="admissionNo" placeholder="Admission No" required>
+    <input type="text" id="name" placeholder="Name" required>
+    <input type="text" id="fatherName" placeholder="Father's Name" required>
+    <select id="classGroup">
+      <option value="Science">Science</option>
+      <option value="Arts">Arts</option>
+    </select>
+    <input type="text" id="phone" placeholder="Phone" required>
+    <input type="text" id="sscResult" placeholder="SSC Result" required>
+    <input type="file" id="photo" accept="image/*">
+    <img id="preview" class="photo-preview" src="" alt="Preview" style="display:none;">
+
+    <div class="button-row">
+      <button type="button" onclick="saveStudent()">Save</button>
+      <button type="button" onclick="updateStudent()">Update</button>
+      <button type="button" onclick="deleteStudent()">Delete</button>
+      <button type="button" onclick="printStudent()">Print (Single)</button>
+      <button type="button" onclick="printAll()">Print All</button>
+    </div>
+    <input type="text" id="searchId" placeholder="Search by Admission No" oninput="searchStudent()">
+  </form>
+
+  <table id="studentTable">
+    <thead>
+      <tr>
+        <th>Photo</th>
+        <th>Admission No</th>
+        <th>Name</th>
+        <th>Father's Name</th>
+        <th>Class</th>
+        <th>Phone</th>
+        <th>SSC Result</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<script>
+  // ✅ LOGIN SYSTEM
+  function checkLogin() {
+    var u = document.getElementById("username").value;
+    var p = document.getElementById("password").value;
+    if (u === "8006" && p === "9006") {
+      document.getElementById("login-section").style.display = "none";
+      document.getElementById("main-content").style.display = "block";
+    } else {
+      document.getElementById("login-error").innerText = "Invalid username or password!";
+    }
+  }
+
+  function logout() {
+    document.getElementById("main-content").style.display = "none";
+    document.getElementById("login-section").style.display = "block";
+  }
+
+  // ✅ STUDENT MANAGEMENT
+  let students = JSON.parse(localStorage.getItem("students")) || [];
+  let currentIndex = null;
+
+  function saveStudent() {
+    const student = getFormData();
+    if (!student) return;
+    students.push(student);
+    localStorage.setItem("students", JSON.stringify(students));
+    clearForm();
+    renderTable();
+  }
+
+  function updateStudent() {
+    if (currentIndex === null) return;
+    const student = getFormData();
+    students[currentIndex] = student;
+    localStorage.setItem("students", JSON.stringify(students));
+    clearForm();
+    renderTable();
+  }
+
+  function deleteStudent() {
+    if (currentIndex === null) return;
+    students.splice(currentIndex, 1);
+    localStorage.setItem("students", JSON.stringify(students));
+    clearForm();
+    renderTable();
+  }
+
+  function searchStudent() {
+    const id = document.getElementById("searchId").value;
+    currentIndex = students.findIndex(s => s.admissionNo === id);
+    if (currentIndex >= 0) fillForm(students[currentIndex]);
+  }
+
+  function getFormData() {
+    const admissionNo = document.getElementById("admissionNo").value;
+    const name = document.getElementById("name").value;
+    const fatherName = document.getElementById("fatherName").value;
+    const classGroup = document.getElementById("classGroup").value;
+    const phone = document.getElementById("phone").value;
+    const sscResult = document.getElementById("sscResult").value;
+    const photo = document.getElementById("preview").src || "";
+    if (!admissionNo || !name || !fatherName || !phone || !sscResult) return null;
+    return { admissionNo, name, fatherName, classGroup, phone, sscResult, photo };
+  }
+
+  function fillForm(data) {
+    document.getElementById("admissionNo").value = data.admissionNo;
+    document.getElementById("name").value = data.name;
+    document.getElementById("fatherName").value = data.fatherName;
+    document.getElementById("classGroup").value = data.classGroup;
+    document.getElementById("phone").value = data.phone;
+    document.getElementById("sscResult").value = data.sscResult;
+    document.getElementById("preview").src = data.photo;
+    document.getElementById("preview").style.display = data.photo ? "block" : "none";
+  }
+
+  function clearForm() {
+    document.getElementById("studentForm").reset();
+    document.getElementById("preview").style.display = "none";
+    currentIndex = null;
+  }
+
+  function renderTable() {
+    const tbody = document.querySelector("#studentTable tbody");
+    tbody.innerHTML = "";
+    students.forEach(s => {
+      const row = `<tr>
+        <td><img src="${s.photo}" style="width:40px;height:40px;border-radius:50%;"></td>
+        <td>${s.admissionNo}</td>
+        <td>${s.name}</td>
+        <td>${s.fatherName}</td>
+        <td>${s.classGroup}</td>
+        <td>${s.phone}</td>
+        <td>${s.sscResult}</td>
+      </tr>`;
+      tbody.innerHTML += row;
+    });
+  }
+
+  function printStudent() {
+    if (currentIndex === null) return;
+    const student = students[currentIndex];
+    const printWindow = window.open('', '', 'height=600,width=800');
+    printWindow.document.write('<html><head><title>Student Detail</title></head><body>');
+    printWindow.document.write(`<h2>Student Detail</h2>
+      <p><strong>Admission No:</strong> ${student.admissionNo}</p>
+      <p><strong>Name:</strong> ${student.name}</p>
+      <p><strong>Father's Name:</strong> ${student.fatherName}</p>
+      <p><strong>Class:</strong> ${student.classGroup}</p>
+      <p><strong>Phone:</strong> ${student.phone}</p>
+      <p><strong>SSC Result:</strong> ${student.sscResult}</p>
+      <img src="${student.photo}" style="width:100px;height:100px;border-radius:50%;">`);
+    printWindow.document.write('</body></html>');
+    printWindow.document.close();
+    printWindow.print();
+  }
+
+  function printAll() {
+    const printWindow = window.open('', '', 'height=600,width=800');
+    printWindow.document.write('<html><head><title>All Students</title></head><body>');
+    printWindow.document.write('<h2>All Students</h2><table border="1" cellspacing="0" cellpadding="10"><tr><th>Admission No</th><th>Name</th><th>Father Name</th><th>Class</th><th>Phone</th><th>SSC Result</th></tr>');
+    students.forEach(s => {
+      printWindow.document.write(`<tr>
+        <td>${s.admissionNo}</td>
+        <td>${s.name}</td>
+        <td>${s.fatherName}</td>
+        <td>${s.classGroup}</td>
+        <td>${s.phone}</td>
+        <td>${s.sscResult}</td>
+      </tr>`);
+    });
+    printWindow.document.write('</table></body></html>');
+    printWindow.document.close();
+    printWindow.print();
+  }
+
+  document.getElementById("photo").addEventListener("change", function () {
+    const file = this.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        document.getElementById("preview").src = e.target.result;
+        document.getElementById("preview").style.display = "block";
+      };
+      reader.readAsDataURL(file);
+    }
+  });
+
+  renderTable();
+</script>
+</body>
+</html>
